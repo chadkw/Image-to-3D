@@ -1,0 +1,6 @@
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+# photos, downloads and results stay out of git
+data/
+outputs/
