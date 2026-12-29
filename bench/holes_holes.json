@@ -1,0 +1,152 @@
+[
+ {
+  "kind": "straight",
+  "width": 1,
+  "point": [
+   -52,
+   0.0,
+   49.0
+  ],
+  "direction": [
+   0.0,
+   1.0,
+   0.0
+  ],
+  "through": true
+ },
+ {
+  "kind": "angled",
+  "width": 1,
+  "point": [
+   -52,
+   0.0,
+   28.0
+  ],
+  "direction": [
+   0.0,
+   0.7880107536067219,
+   -0.6156614753256583
+  ],
+  "through": true
+ },
+ {
+  "kind": "straight",
+  "width": 2,
+  "point": [
+   -38,
+   0.0,
+   49.0
+  ],
+  "direction": [
+   0.0,
+   1.0,
+   0.0
+  ],
+  "through": true
+ },
+ {
+  "kind": "angled",
+  "width": 2,
+  "point": [
+   -38,
+   0.0,
+   28.0
+  ],
+  "direction": [
+   0.0,
+   0.7880107536067219,
+   -0.6156614753256583
+  ],
+  "through": true
+ },
+ {
+  "kind": "straight",
+  "width": 3,
+  "point": [
+   -22,
+   0.0,
+   49.0
+  ],
+  "direction": [
+   0.0,
+   1.0,
+   0.0
+  ],
+  "through": true
+ },
+ {
+  "kind": "angled",
+  "width": 3,
+  "point": [
+   -22,
+   0.0,
+   28.0
+  ],
+  "direction": [
+   0.0,
+   0.7880107536067219,
+   -0.6156614753256583
+  ],
+  "through": true
+ },
+ {
+  "kind": "straight",
+  "width": 5,
+  "point": [
+   -3,
+   0.0,
+   49.0
+  ],
+  "direction": [
+   0.0,
+   1.0,
+   0.0
+  ],
+  "through": true
+ },
+ {
+  "kind": "angled",
+  "width": 5,
+  "point": [
+   -3,
+   0.0,
+   28.0
+  ],
+  "direction": [
+   0.0,
+   0.7880107536067219,
+   -0.6156614753256583
+  ],
+  "through": true
+ },
+ {
+  "kind": "straight",
+  "width": 10,
+  "point": [
+   20,
+   0.0,
+   49.0
+  ],
+  "direction": [
+   0.0,
+   1.0,
+   0.0
+  ],
+  "through": true
+ },
+ {
+  "kind": "angled",
+  "width": 10,
+  "point": [
+   20,
+   0.0,
+   28.0
+  ],
+  "direction": [
+   0.0,
+   0.7880107536067219,
+   -0.6156614753256583
+  ],
+  "through": true
+ }
+]
