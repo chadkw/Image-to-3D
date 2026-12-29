@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-STAGES = ["common", "photos", "cameras", "masks", "surface_colmap", "mesh", "scale", "run", "checkpoint"]
+STAGES = ["common", "photos", "cameras", "masks", "surface_colmap", "mesh", "scale", "color", "run", "checkpoint"]
 cells = []
 
 
@@ -19,7 +19,7 @@ def code(s, title):
 md("""
 # Photos to a 3D model
 
-Turns photos of **one solid, matte object** into a closed 3D mesh at its real size. Takes about 40 to 50 minutes for 60 photos.
+Turns photos of **one solid, matte object** into a closed 3D mesh at its real size, in color. Takes about 40 to 50 minutes for 60 photos.
 
 1. Menu: **Runtime > Change runtime type > T4 GPU > Save**.
 2. Fill in the settings below, then choose **Runtime > Run all**.
@@ -40,6 +40,8 @@ SAVE_TO_DRIVE = True  #@param {type:"boolean"}
 PHOTO_FOLDER = ""  #@param {type:"string"}
 #@markdown Tick this to throw away earlier progress for this name.
 START_OVER = False  #@param {type:"boolean"}
+#@markdown If two sides look alike, photos can end up on the wrong side. The notebook then stops. Tick this to continue anyway.
+IGNORE_SIDE_WARNING = False  #@param {type:"boolean"}
 
 import re
 from pathlib import Path
@@ -108,7 +110,7 @@ print(len(list((WORK / "photos").iterdir())), "photos ready")
 code('''
 size = ["--height-mm" if MEASURED.startswith("height") else "--longest-mm", str(MILLIMETRES)]
 LABEL = {"cameras": "Finding where each photo was taken (10 to 15 min)", "masks": "Outlining the object (2 min)",
-         "surface": "Measuring the surface (20 to 30 min)", "mesh": "Building the mesh (1 min)", "scale": "Setting the real size"}
+         "surface": "Measuring the surface (20 to 30 min)", "mesh": "Building the mesh (1 min)", "scale": "Setting the real size", "color": "Adding the color (2 to 3 min)"}
 for stage, label in LABEL.items():
     rep = WORK / "run.json"
     before = json.loads(rep.read_text()) if rep.exists() else {}
@@ -123,6 +125,10 @@ for stage, label in LABEL.items():
         raise RuntimeError(f"This step failed: {lines[-1] if lines else 'no message'}\\nFull log: {log}")
     if CHECKPOINT and now != before:
         tool(P3D / "checkpoint.py", "save", WORK, CHECKPOINT)
+    if stage == "cameras" and now["cameras"]["info"].get("sides_may_be_merged") and not IGNORE_SIDE_WARNING:
+        raise RuntimeError("Some photos were placed side by side but show different things. Two sides of the object that look alike were "
+                           "probably merged, which gives a wrong shape. Put newspaper under the object and take the photos again, with "
+                           "START_OVER ticked. To continue anyway, tick IGNORE_SIDE_WARNING in step 1 and run all again.")
 print("Finished")
 ''', "4. Make the 3D model")
 code('''
@@ -130,8 +136,11 @@ info, rep = json.loads((WORK / "run.json").read_text()), json.loads((WORK / "fin
 cam, mask, mesh = info["cameras"]["info"], info["masks"]["info"], info["mesh"]["info"]
 print(f"Size: {' x '.join(f'{v:.1f}' for v in rep['size_mm'])} mm, volume {rep['volume_cm3']} cm3")
 print("Closed mesh:", "yes" if rep["closed"] else "NO", "| holes through the object:", mesh["through_holes"])
-print(f"Photos used: {cam['found']} of {cam['photos']} | filled in, not measured: {100 * mesh['filled_share_of_area']:.0f}% of the surface (orange in the picture)")
+print(f"Photos used: {cam['found']} of {cam['photos']} | filled in, not measured: {100 * mesh['filled_share_of_area']:.0f}% of the surface (orange in the lower pictures)")
+print(f"Color guessed from the surroundings: {100 * rep['colour_guessed_share_of_area']:.0f}% of the surface")
 warn = []
+if cam.get("sides_may_be_merged"):
+    warn.append("Two sides that look alike were probably merged, so the shape may be wrong.")
 if cam["found"] < 0.9 * cam["photos"]:
     warn.append(f"{len(cam['missing'])} photos could not be placed. Use a more patterned surface and more overlap.")
 if mask.get("reaches_table") is False:
@@ -145,30 +154,32 @@ if not rep["closed"]:
 print("\\n".join("WARNING: " + w for w in warn) or "No warnings")
 print("The inside of a closed object cannot be seen in photos, so it is treated as solid.")
 import numpy as np, trimesh, matplotlib.pyplot as plt
-m = trimesh.load(WORK / "final/object.ply")
-p, f = trimesh.sample.sample_surface(m, 60000, seed=0)
-col = m.visual.vertex_colors[m.faces[f][:, 0], :3] / 255 * (0.45 + 0.55 * np.abs(m.face_normals[f] @ [0.4, -0.6, 0.7]))[:, None]
-fig = plt.figure(figsize=(15, 5))
-for i, (el, az) in enumerate([(20, -60), (20, 120), (75, -60)]):
-    ax = fig.add_subplot(1, 3, i + 1, projection="3d"); ax.scatter(*p.T, c=col, s=1.5, linewidths=0); ax.view_init(el, az)
-    ax.set_box_aspect(np.ptp(p, 0)); ax.set_axis_off()
+fig = plt.figure(figsize=(15, 10))
+for row, name in enumerate(("object.ply", "object_measured.ply")):
+    m = trimesh.load(WORK / "final" / name)
+    p, f = trimesh.sample.sample_surface(m, 60000, seed=0)
+    shade = 1 if row == 0 else (0.45 + 0.55 * np.abs(m.face_normals[f] @ [0.4, -0.6, 0.7]))[:, None]
+    col = m.visual.vertex_colors[m.faces[f][:, 0], :3] / 255 * shade
+    for i, (el, az) in enumerate([(20, -60), (20, 120), (75, -60)]):
+        ax = fig.add_subplot(2, 3, 3 * row + i + 1, projection="3d"); ax.scatter(*p.T, c=col, s=1.5, linewidths=0); ax.view_init(el, az)
+        ax.set_box_aspect(np.ptp(p, 0)); ax.set_axis_off()
 plt.show()
 ''', "5. Check the result")
 code('''
 out = Path("/content") / f"{NAME}_3d.zip"
 import zipfile
 with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
-    for n in ("object.glb", "object.ply", "report.json"):
+    for n in ("object.glb", "object.ply", "object_measured.ply", "report.json"):
         z.write(WORK / "final" / n, f"{NAME}/{n}")
 if SAVE:
-    for n in ("object.glb", "object.ply", "report.json"):
+    for n in ("object.glb", "object.ply", "object_measured.ply", "report.json"):
         shutil.copy(WORK / "final" / n, SAVE / n)
     print("Also saved in Drive:", SAVE)
 from google.colab import files as colab_files
 colab_files.download(str(out))
 ''', "6. Download the model")
 md("""
-**Your files:** `object.ply` is in millimetres with z up. `object.glb` is in metres with y up, as that format requires. In both, orange marks surface that was filled in rather than measured.
+**Your files:** `object.glb` has the sharpest color and is best for viewing. It is in metres with y up, as that format requires. `object.ply` is one closed mesh in millimetres with z up, best for simulation. `object_measured.ply` is the same shape, with orange marking surface that was filled in rather than measured.
 
 **Main tools:** COLMAP (BSD, with SiftGPU switched off because its license bans commercial use), SAM 2.1 (Apache 2.0), trimesh and scikit-image (MIT and BSD), Manifold (Apache 2.0).
 """)

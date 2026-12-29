@@ -3,7 +3,7 @@ import json, sys
 from pathlib import Path
 import numpy as np, trimesh
 import score as S
-w = Path(sys.argv[1]); truth = trimesh.load(sys.argv[2]); m = trimesh.load(w / "final/object.ply", process=False)
+w = Path(sys.argv[1]); truth = trimesh.load(sys.argv[2]); f = w / "final/object_measured.ply"; m = trimesh.load(f if f.exists() else w / "final/object.ply", process=False)
 lab = np.load(w / "mesh/labels.npy"); assert len(lab) == len(m.vertices)
 np.random.seed(0)
 p, f = trimesh.sample.sample_surface(m, 100000, seed=1); p = np.asarray(p)

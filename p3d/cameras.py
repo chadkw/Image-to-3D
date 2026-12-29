@@ -8,6 +8,31 @@ from pathlib import Path
 import numpy as np, pycolmap
 
 
+def strangers(rec, max_angle=25, least=0.05, min_points=30):
+    """Photo pairs placed side by side that share almost no points.
+
+    Real neighbours see the same spots. When an object looks alike on two sides, photos of both sides get placed on one
+    side, and then neighbours turn up that have next to nothing in common. Returns (such pairs, neighbour pairs checked).
+    """
+    seen = {}
+    for im in rec.images.values():
+        if im.has_pose:
+            P = im.cam_from_world().matrix()
+            seen[im.name] = (-P[:, :3].T @ P[:, 3], np.unique([p.point3D_id for p in im.points2D if p.has_point3D()]))
+    if not rec.points3D:
+        return [], 0
+    middle = np.median([p.xyz for p in rec.points3D.values()], 0)
+    names, bad, checked = sorted(n for n in seen if len(seen[n][1]) >= min_points), [], 0
+    for i, a in enumerate(names):
+        for b in names[i + 1:]:
+            u, v = seen[a][0] - middle, seen[b][0] - middle
+            if np.degrees(np.arccos(np.clip(u @ v / np.linalg.norm(u) / np.linalg.norm(v), -1, 1))) < max_angle:
+                checked += 1
+                if len(np.intersect1d(seen[a][1], seen[b][1])) < least * min(len(seen[a][1]), len(seen[b][1])):
+                    bad.append([a, b])
+    return bad, checked
+
+
 def main():
     a = argparse.ArgumentParser()
     a.add_argument("work", type=Path); a.add_argument("--features", choices=["aliked", "sift"], default="sift")
@@ -48,8 +73,12 @@ def main():
     pts = np.array([p.xyz for p in rec.points3D.values() if p.track.length() >= 3 and p.error < 2])
     np.save(out / "points.npy", pts)
     total = [p.name for p in sorted(photos.iterdir())]
+    bad, checked = strangers(rec)
+    if bad:
+        print("WARNING: some photos were placed side by side but show different things. Two sides that look alike were probably merged.")
     info = {"features": a.features, "siftgpu": a.siftgpu, "thorough": a.thorough, "photos": len(total), "found": len(images), "missing": [n for n in total if n not in images],
             "separate_groups": len(recs), "points": len(pts), "reprojection_px": round(rec.compute_mean_reprojection_error(), 3),
+            "sides_may_be_merged": bool(bad), "neighbours_with_nothing_in_common": len(bad), "neighbours_checked": checked, "examples": bad[:5],
             "seconds": round(time.time() - t0, 1)}
     (out / "cameras.json").write_text(json.dumps({"info": info, "images": images}))
     print(json.dumps(info))

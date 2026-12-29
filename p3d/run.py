@@ -9,7 +9,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 DONE = {"cameras": "cameras/cameras.json", "masks": "masks/info.json", "surface": "surface/info.json", "mesh": "mesh/info.json",
-        "scale": "final/report.json"}
+        "scale": "final/report.json", "color": "final/color.json"}
 
 
 def gpu_mb():
@@ -55,7 +55,8 @@ def main():
             "masks": [sys.executable, HERE / "masks.py", a.work],
             "surface": [surf_py, surface, a.work, *a.surface_args.split()],
             "mesh": [sys.executable, HERE / "mesh.py", a.work, *a.mesh_args.split()],
-            "scale": [sys.executable, HERE / "scale.py", a.work, *size]}
+            "scale": [sys.executable, HERE / "scale.py", a.work, *size],
+            "color": [sys.executable, HERE / "color.py", a.work]}
     rep_path = a.work / "run.json"
     rep = json.loads(rep_path.read_text()) if rep_path.exists() else {}
     redo = False
@@ -71,6 +72,8 @@ def main():
         rep_path.write_text(json.dumps(rep, indent=1))
         if not rep[name]["ok"]:
             raise SystemExit(f"Stage '{name}' failed; see {a.work / (name + '.log')}")
+        if name == "cameras" and (rep[name]["info"] or {}).get("sides_may_be_merged"):
+            print("WARNING: two sides that look alike were probably merged, so the result may be wrong. Use a patterned surface under the object.", flush=True)
         if name == a.until:
             break
     print(f"Stopped after {a.until}, as asked" if a.until else f"Finished: {a.work / 'final'}")

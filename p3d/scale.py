@@ -40,8 +40,10 @@ def main():
     lo, hi = m.bounds
     m.apply_translation([-(lo[0] + hi[0]) / 2, -(lo[1] + hi[1]) / 2, -lo[2]])
     out = a.work / "final"; out.mkdir(exist_ok=True)
+    (out / "color.json").unlink(missing_ok=True)  # colors of an earlier size are out of date
     # Orange marks surface that was filled in, not measured.
     m.visual = trimesh.visual.ColorVisuals(m, vertex_colors=np.where(filled[:, None], [230, 120, 30, 255], [190, 190, 190, 255]).astype(np.uint8))
+    m.export(out / "object_measured.ply")  # kept as it is; the color stage replaces the two files below
     m.export(out / "object.ply")
     g = m.copy(); g.apply_scale(0.001); g.apply_transform(rotation_matrix(-np.pi / 2, [1, 0, 0]))  # GLB standard: metres, y up
     g.export(out / "object.glb")

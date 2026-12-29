@@ -37,6 +37,37 @@ ALIKED, PGSR, gsplat) are left out for now, at the user's request.
 - **Fixed before it could bite:** crops larger than 1600 pixels had their distances put in the wrong place. The test photos
   were too small to show it; phone photos would have.
 
+## Second set of the real mug: camera step passed (29 Dec)
+93 original phone photos, mug standing on a book among other book covers, height 110 mm (measured by the user). Photos: `data/real_object_2/`.
+- **92 of 92 photos placed, sides not merged, table found**, 6 to 80 degrees up, largest gap around the mug 11 degrees, 129 s on the laptop.
+- The table is the book the mug stands on. Under the mug it is about 0.2 mm off and tilted 0.2 degrees.
+- One photo was left out: the phone had switched to another lens. `photos.py` now skips photos with a different focal length.
+- The rest of the pipeline is waiting for a free Colab machine (`outputs/yoda_v1/`). **No mesh of the real mug yet.**
+- iPhone tip: the usual USB photo connection did not list 75 of the photos. Reading the phone's storage directly showed all of them, as HEIC.
+- New: `p3d/viewer.py` turns a GLB into one web page that opens in a browser. Tested in Firefox. Not in the notebook yet.
+
+## Color, merged-sides check, table finder (29 Dec, laptop only)
+All three are in the pipeline and the notebook. Not run on Colab yet. No Colab units used.
+1. **`p3d/color.py` (new last stage)** puts the photos' colors on the mesh, evens out brightness between photos and plays down glare. Results in
+   `outputs/color_v1/`. Test: color the textured mug from 50 photos, predict the 10 hidden ones (`bench/score_color.py`). Steps of 0-255:
+
+   | Photos | `object.glb` | `object.ply` | One flat color |
+   |---|---|---|---|
+   | As rendered | 2.6 | 5.5 | 24.2 |
+   | Uneven brightness, tint and a glare spot added to each (finer mesh, 344k triangles) | 3.2 | 4.4 | 24.2 |
+
+   Shape scores did not change (0.13 / 0.20 mm, closed, handle open). 10% of the area was seen by no photo well enough, so its color is a guess.
+   About 1 minute on the laptop; the GLB is 36 MB. **Not tested on real photos, or on a glossy object.**
+2. **Merged-sides check in `cameras.py`:** flags photos placed within 25 degrees of each other that share under 5% of their points. It flags both bad
+   results of the real mug (21 of 134 pairs; 2 of 42) and none of 11 correct sets, whose lowest pair shares 10%. One of those is the real mug
+   from one side only (31%). The 5% limit was chosen after seeing these sets. The notebook stops, unless told to continue. It detects the
+   problem but does not repair it.
+3. **Table finder (`lowest_plane` in `common.py`)**, used when no plane holds 25% of the points: a flat patch with the cameras and the object
+   above it and under 6% of points below. Found the mat in the real photos (checked by eye). On 10 test sets with most
+   table points removed: within 0.1 degrees and 0.06% of the camera distance. Limits were adjusted on the real photos.
+- `final/object_measured.ply` now holds the orange and grey marking. `object.ply` and `object.glb` hold the real colors.
+- The notebook's last stages, result page and merged-sides stop were run on the laptop with its own cells.
+
 ## Licensing for a product
 - **Blocker: every COLMAP result so far used SiftGPU**, whose license bans commercial use. It is now off by default; `--siftgpu` turns it back on.
 - **Camera stage without SiftGPU is just as accurate** (laptop, 60 photos each, all found):
@@ -59,7 +90,7 @@ A mug with raised pictures, 41 photos, on a plain black mat. Run on the laptop o
 - **But that result was wrong.** The mug has the same picture on both sides, so opposite views were merged into one side.
   The mat was too plain to show the difference. The pipeline gave no warning: it reported success.
 - With false matches blocked by hand, the photos split into groups of 24 and 8: the two sides do not connect.
-- To do: a check for merged sides, and a table finder that copes with few points. Then retry with better photos.
+- A check for merged sides and a better table finder are now built (see "Color, merged-sides check, table finder"). To do: retry with better photos.
 
 ## Experiment: joining measurements with the AI guess (29 Dec, laptop only)
 Scripts: `p3d/trusted.py`, `p3d/fit_guess.py`, `p3d/join_guess.py`, `bench/score_labels.py`. Results in `outputs/join_v1/`. Not in the notebook.

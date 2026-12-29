@@ -38,8 +38,9 @@ def main():
             if t in old:
                 ex[t] = old[t]
         ex.get_ifd(0x8769).update({t: v for t, v in old.get_ifd(0x8769).items() if t in KEEP})
-        name = f"{i:03d}.jpg"; im.save(out / name, quality=96, exif=ex); done[name] = (im.size, p.name)
-    # One camera and one zoom setting are assumed, so odd-sized photos would only do harm.
+        name = f"{i:03d}.jpg"; im.save(out / name, quality=96, exif=ex); done[name] = ((im.size, round(float(old.get_ifd(0x8769).get(0x920A) or 0), 1)), p.name)
+    # One lens and one zoom setting are assumed, so photos of another size or focal length would only do harm. Phones switch
+    # lenses by themselves when they get close.
     skipped = []
     if done:
         size = Counter(s for s, _ in done.values()).most_common(1)[0][0]
@@ -47,7 +48,7 @@ def main():
             if s != size:
                 (out / n).unlink(); skipped.append(orig)
     left = len(done) - len(skipped)
-    info = {"photos": left, "size": list(size) if done else None, "skipped_other_size": skipped, "unreadable": unreadable}
+    info = {"photos": left, "size": list(size[0]) if done else None, "skipped_other_size_or_lens": skipped, "unreadable": unreadable}
     (a.work / "photos.json").write_text(json.dumps(info)); print(json.dumps(info))
     if left < 20:
         raise SystemExit(f"Only {left} usable photos. Take at least 20; about 60 is best. Use one camera and one zoom setting.")

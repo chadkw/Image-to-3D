@@ -64,12 +64,12 @@ def main():
             cell(td, "import subprocess\nsubprocess.run('mkdir -p /content/test_photos && cat /content/photos.0* | tar x -C /content/test_photos', shell=True, check=True)", "unpack test photos")
             for k, name in enumerate(("settings", "install", "photos")):
                 cell(td, src[k], name)
-            cell(td, src[3].replace('"surface": "Measuring the surface (20 to 30 min)", "mesh": "Building the mesh (1 min)", "scale": "Setting the real size"', ""), "first two stages")
+            cell(td, src[3].replace('"surface": "Measuring the surface (20 to 30 min)", "mesh": "Building the mesh (1 min)", "scale": "Setting the real size", "color": "Adding the color (2 to 3 min)"', ""), "first two stages")
             cell(td, "shutil.rmtree(WORK)", "pretend the machine was lost")
             cell(td, src[2], "photos again: must continue from saved progress")
             for k, name in ((3, "make the model"), (4, "check the result"), (5, "download")):
                 cell(td, src[k], name, 3600)
-            for f in ("final/object.ply", "final/object.glb", "final/report.json", "run.json", "mesh/filled.npy"):
+            for f in ("final/object.ply", "final/object.glb", "final/object_measured.ply", "final/report.json", "run.json", "mesh/filled.npy"):
                 (a.out / f).parent.mkdir(parents=True, exist_ok=True)
                 print(f, colab("download", "-s", S, f"/content/p3d_work/notebook_test/{f}", a.out / f)[0])
     finally:

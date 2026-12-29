@@ -15,7 +15,8 @@ The user asked for an MVP first, without extras (Depth Anything 3, ALIKED, PGSR,
 - **The first real object failed at the camera step.** It is a Yoda mug with what looks like the same picture on both sides,
   on a plain black mat, in shrunken 768 x 1024 photos. Opposite sides were merged, **and the pipeline reported success.**
 - **AI guessing was tried.** TripoSG builds a whole shape from one photo: believable shape, wrong size, no fine detail.
-- Nothing is running. No Colab machine is on. Balance: 274.37 units. Nothing of this work is committed to git.
+- Nothing is running. No Colab machine is on. Balance: 274.37 units. Code and notes are in the private GitHub repo `chadkw/photo_to_3d`.
+- **Color, a merged-sides check and a better table finder were added on 29 Dec.** They work on the laptop but have not run on Colab. See `PROGRESS.md`.
 
 ## Next step: combine measurements with the AI guess
 **Update: approved and done on the plain mug (0.16 mm mean, no false holes). See `PROGRESS.md`. Then tested unchanged on the box and bust: plain ones improved, textured ones did not, and the plain bust gained a false hole. Work stopped there at the user's request.**
@@ -49,16 +50,15 @@ If hidden sides are still poor, look at TRELLIS. I believe it accepts several ph
 MIT, but I have not run it or checked the licenses of its add-ons.
 
 ## Known problems, on hold
-- No check for two sides being merged. A wrong result can look like a success.
-- The table was not found in the real photos, which gave few points. A trial rule, "almost nothing lies below the table", found it.
+- Merged sides are now detected and the notebook stops, but they are not repaired. Better photos are the fix.
 - `cameras.py --thorough` places more photos (39 of 41, against 23) but gave the merged result above. The notebook does not offer it.
 - The notebook was rebuilt after `cameras.py` changed. Its scripts match `p3d/`, but it has not been rerun on Colab since.
 - `colab/guess.py` now shrinks meshes and retries downloads, after a cut-off copy lost two shapes. That fix has not been run on Colab.
 - Never tested: the upload button, Google Drive permission and the browser download.
 
 ## Needed from the user
-- About 60 new photos of the mug on newspaper, original files (see `PHOTO_GUIDE.md`).
-- Its height, measured again. They said about 7 inches, but the shape suggests that is too tall.
+- Nothing for the mug: new photos and its height (110 mm) are in. See "Second set of the real mug" in `PROGRESS.md`.
+- To check accuracy: the width across its rim and how far the handle sticks out.
 
 ## The user's rules
 - Don't commit or push unless asked. Keep photos, model weights and results out of git.

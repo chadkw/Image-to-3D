@@ -10,6 +10,7 @@ You upload ordinary photos of one solid, matte object and type in one real measu
 - **The right size** in mm, with its height recorded
 - **The object alone**, without the table or background
 - **Honest**: areas the photos never showed are marked as filled in, not measured
+- **In color**, taken from the photos
 - Saved as **GLB and PLY**, usable in your breakage simulation
 
 It runs on Google Colab with free tools. Each stage can be swapped for your own code. The main path uses only parts whose
@@ -25,6 +26,7 @@ licenses allow commercial use, so it can become a product.
 | 4. Surface | Measures the surface as millions of points | COLMAP dense matching | PGSR (research only) |
 | 5. Mesh | Joins the points, removes stray bits, closes gaps | Open3D / PoissonRecon / Manifold | |
 | 6. Scale | Sets the real size from your measurement | Our own code | Printed marker (later) |
+| 7. Color | Puts the photos' colors on the mesh | Our own code | |
 
 Each stage reads and writes plain files in its own folder. That makes stages replaceable, and lets a run resume from
 Google Drive if Colab disconnects.
@@ -44,7 +46,7 @@ Google Drive if Colab disconnects.
 - **Done when:** the scorer gives near-zero error for a perfect copy and the right error for a deliberately damaged one.
 
 ### 3. Build the plain version end to end
-- Connect all six stages, first on the textured mug, then on all 6 test sets.
+- Connect all the stages, first on the textured mug, then on all 6 test sets.
 - **Done when:** one command goes from photos to a closed, scaled GLB and PLY.
 
 ### 4. Score it and compare
